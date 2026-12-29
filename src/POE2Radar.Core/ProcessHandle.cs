@@ -63,8 +63,13 @@ public sealed class ProcessHandle : IDisposable
     /// </summary>
     public static ProcessHandle AttachToProcess(int processId, string? expectedProcessName = null)
     {
+        // Wine rejects VirtualQueryEx (ERROR_ACCESS_DENIED) without the full query right, which leaves
+        // the signature scan with no regions. Windows accepts the limited right, so keep it there.
+        var query = WineHost.IsWine
+            ? NativeMethods.PROCESS_QUERY_INFORMATION
+            : NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
         var handle = NativeMethods.OpenProcess(
-            NativeMethods.PROCESS_VM_READ | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION,
+            NativeMethods.PROCESS_VM_READ | query,
             false,
             (uint)processId);
 
